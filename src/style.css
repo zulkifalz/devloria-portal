@@ -152,3 +152,6 @@ nav .logo{mix-blend-mode:multiply}
 /* ===== ADMIN FLOW ===== */
 .banner{background:#fff6d6;border:2px solid #f2b705;border-radius:16px;padding:16px 22px;margin-top:20px}.banner ul{margin:8px 0 8px 20px}
 .pick-list{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:12px;padding:8px;margin-top:10px;background:#fff}.pick-list label{display:flex;gap:10px;align-items:center;text-transform:none;font-weight:500;padding:4px 6px}.pick-list input{width:auto;margin:0}
+
+/* ===== GOOGLE AND DIVIDER ===== */
+.or{display:flex;align-items:center;gap:12px;color:#51627c;font-size:13px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}.gbtn{display:flex;justify-content:center;min-height:44px}

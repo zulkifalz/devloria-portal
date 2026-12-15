@@ -1,9 +1,11 @@
 // Student login/signup and the separate admin login (/admin/login)
 import React, { useState } from "react";
+import { Link } from "react-router-dom";
+import { GoogleButton } from "../components/GoogleButton";
 import { api, useSubmit } from "../lib/api";
 const Field = ({ label, children }) => <label className="f"><span>{label}</span>{children}</label>;
 export function Auth() {
-  const [signup,set] = useState(false);
+  const [signup,set] = useState(false), [gerr,setGerr] = useState("");
   const [msg,submit] = useSubmit(async d => {
     if (signup && d.password !== d.confirm) throw new Error("Passwords do not match");
     const u = await api(signup ? "signup" : "login", d);
@@ -21,6 +23,8 @@ export function Auth() {
       {signup && <Field label="Confirm password"><input name="confirm" type="password" required minLength="8" autoComplete="new-password"/></Field>}
       {signup && <><input name="website" tabIndex="-1" autoComplete="off" className="hp" aria-hidden="true"/><label className="human"><input type="checkbox" name="human" required/> I am not a robot</label></>}
       {!signup && <p style={{textAlign:"right",margin:0}}><Link to="/forgot-password">Forgot password?</Link></p>}
+      <button className="btn">{signup ? "Create account" : "Log in"}</button><p role="status">{msg || gerr}</p>
+      <GoogleButton onError={setGerr}/>
       <button type="button" className="link" onClick={() => set(!signup)}>{signup ? "Already have an account? Log in" : "New here? Create an account"}</button></form></div>;
 }
 export function AdminLogin() {

@@ -177,6 +177,14 @@ app.post("/api/reset", wrap(async (req,res) => {
   u.password = await bcrypt.hash(pass, 10); u.resetHash = undefined; u.resetExp = undefined; await u.save();
   res.json({ ok:true });
 }));
+app.post("/api/google", wrap(async (req,res) => {
+  if (!GOOGLE_CLIENT_ID) throw bad("Google sign-in is not configured");
+  const r = await fetch("https://oauth2.googleapis.com/tokeninfo?id_token=" + encodeURIComponent(String(req.body.credential||""))), g = await r.json();
+  if (!r.ok || g.aud !== GOOGLE_CLIENT_ID || g.email_verified !== "true" || !g.email) throw bad("Google sign-in failed. Please try again.");
+  const email = g.email.toLowerCase(); let u = await User.findOne({ email });
+  if (!u) { u = await User.create({ name:g.name || email.split("@")[0], email, googleId:g.sub, password:await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10) }); welcome(u); }
+  res.json(session(u));
+}));
 app.use(express.static("dist"));
 app.get("*", (_req,res) => res.sendFile(path.resolve("dist/index.html")));
 
