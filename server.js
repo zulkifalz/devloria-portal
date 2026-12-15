@@ -8,7 +8,6 @@ import fs from "fs/promises";
 import crypto from "crypto";
 import { welcome, received, decided, notifyAdmin, send, esc, resetEmail } from "./mail.js";
 import { tracks as seed } from "./src/data.js";
-const { MONGO_URI, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, GOOGLE_CLIENT_ID, APP_URL = "http://localhost:5173", PORT = 5000 } = process.env;
 const { MONGO_URI, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, GOOGLE_CLIENT_ID, APP_URL = "https://portal.devloria.com", PORT = 5000 } = process.env;
 if (!MONGO_URI || !JWT_SECRET) throw new Error("MONGO_URI and JWT_SECRET must be set in .env");
 
