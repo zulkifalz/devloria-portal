@@ -2,10 +2,10 @@
 // Paste your full links between the quotes. A link left empty hides its icon.
 export const links = {
 
-  instagram: "https://www.instagram.com/devloria.tech/",
-  facebook: "https://www.facebook.com/profile.php?id=1234567890",
-  linkedin: "https://www.linkedin.com/company/devloria/",
-  portfolio: "https://zulkifalz.github.io/zulkifal-portfolio/"
+  instagram: "https://www.instagram.com/devloria.tech?igsh=djJwY3hwaW9sczBz",
+  facebook: "https://www.facebook.com/share/1E3u4NRKxy/",
+  linkedin: "https://www.linkedin.com/in/zulkifal-0a46193b8",
+  portfolio: "https://zulkifalz.github.io/portfolio/"
 };
 
 // [text shown, number for the WhatsApp link without + or spaces]
