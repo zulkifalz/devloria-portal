@@ -9,4 +9,4 @@ export const links = {
 };
 
 // [text shown, number for the WhatsApp link without + or spaces]
-export const whatsapp = [["+92 334 1118218", "923341118218"], ["+92 348 8555061", "923488555061"]];
+export const whatsapp = [["+92 334 1118218", "923341118218"], ["+92 348 8555061", "923488555061"], ["+92 311 5586492", "923115586492"]];
