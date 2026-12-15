@@ -17,6 +17,7 @@ export function Reset() {
     await api("reset", { email:q.get("email"), token:q.get("token"), password:d.password });
     return "Your password has been updated. You can now log in.";
   });
+  if (!q.get("token") || !q.get("email")) return <div className="panel authform" style={box}><h2>Reset link incomplete</h2><p>This password reset link is incomplete or has been altered. Please request a new one.</p><Link className="btn" to="/forgot-password">Request a new link</Link></div>;
   return <form className="panel authform" style={box} onSubmit={submit}><h2>Choose a new password</h2>
     <label className="f"><span>New password</span><PasswordInput name="password" required minLength="8" autoComplete="new-password" placeholder="At least 8 characters"/></label>
     <label className="f"><span>Confirm new password</span><PasswordInput name="confirm" required minLength="8" autoComplete="new-password"/></label>
