@@ -1,12 +1,14 @@
 // Public header, footer and floating WhatsApp button
-import React from "react";
+import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { user } from "../lib/api";
 import { links, whatsapp } from "../links";
 export function Navbar() {
-  const u = user();
-  return <nav><Link to="/" className="logoL" style={{marginRight:"auto"}}><img className="logo" src="/logo.png" alt="Devloria"/></Link><a href="https://www.devloria.com">Main Website</a><Link to="/courses">Courses</Link><Link to="/internships">Internships</Link><Link to="/apply">Apply</Link>{u?.role==="student" && <Link to="/dashboard">My Dashboard</Link>}
-    {u ? <a href="/login" onClick={()=>localStorage.removeItem("user")}>Logout</a> : <Link to="/login">Login</Link>}<Link className="btn" to="/apply">Apply Now</Link></nav>;
+  const u = user(), [open,setOpen] = useState(false);
+  return <nav className={open ? "open" : ""}><Link to="/" className="logoL" onClick={()=>setOpen(false)}><img className="logo" src="/logo.png" alt="Devloria"/></Link>
+    <button className="burger" aria-label="Menu" aria-expanded={open} onClick={()=>setOpen(!open)}><span/><span/><span/></button>
+    <div className="links" onClick={()=>setOpen(false)}><a href="https://www.devloria.com">Main Website</a><Link to="/courses">Courses</Link><Link to="/internships">Internships</Link><Link to="/apply">Apply</Link>{u?.role==="student" && <Link to="/dashboard">My Dashboard</Link>}
+      {u ? <a href="/login" onClick={()=>localStorage.removeItem("user")}>Logout</a> : <Link to="/login">Login</Link>}<Link className="btn" to="/apply">Apply Now</Link></div></nav>;
 }
 const Ico = {
   instagram: <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" strokeWidth="2"/><circle cx="17.5" cy="6.5" r="1.2" fill="currentColor"/></svg>,

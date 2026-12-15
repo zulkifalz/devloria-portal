@@ -169,5 +169,27 @@ footer.ft{display:block;padding:56px 6% 0;border-top:4px solid var(--blue)}
 /* ===== REVIEW PROMPT AND WHATSAPP FIX ===== */
 #reviews .panel.form{max-width:520px;margin:30px 0 0}.form>.btn{justify-self:start}
 #reviews .panel.form h3{color:var(--blue)}
+
+/* ===== MOBILE MENU, PASSWORD EYE, RESPONSIVE ===== */
+html,body{max-width:100%}body{overflow-x:clip}img{max-width:100%}
+.logoL{margin-right:auto;display:block}.links{display:flex;align-items:center;gap:26px}
+.burger{display:none;width:44px;height:44px;border:0;border-radius:10px;background:#eef3fa;cursor:pointer;padding:0;flex-direction:column;align-items:center;justify-content:center;gap:5px}.burger span{display:block;width:22px;height:2px;background:var(--navy);transition:.3s}
+nav.open .burger span:nth-child(1){transform:translateY(7px) rotate(45deg)}nav.open .burger span:nth-child(2){opacity:0}nav.open .burger span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+.fgrid{grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}.chooser{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}.two{grid-template-columns:repeat(auto-fit,minmax(min(310px,100%),1fr))}.grid{grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+@media(max-width:800px){
+ nav{flex-wrap:nowrap;gap:12px;padding:8px 5%}nav .logo{height:42px}.burger{display:flex}
+ .links{display:none;position:absolute;top:100%;left:0;right:0;flex-direction:column;align-items:stretch;gap:0;background:#fff;padding:8px 5% 20px;box-shadow:0 16px 30px #0b152822;border-top:1px solid var(--line)}
+ nav.open .links{display:flex}.links a{padding:13px 4px;font-size:16px;border-bottom:1px solid var(--line)}.links a.btn{margin-top:14px;text-align:center;border:0;padding:13px}.links a:after{display:none}
+ .hero{padding:44px 5% 70px;gap:28px}.hero h1{font-size:clamp(28px,8vw,40px)}.hero p{font-size:15px;margin:16px 0 24px}.hero .acts .btn{flex:1;text-align:center;padding:12px 16px}.term{min-height:190px;font-size:13px}
+ .stats{grid-template-columns:repeat(2,1fr);gap:16px 8px;padding:22px 14px}.stats b{font-size:32px}
+ section.wrap{padding:44px 18px}h2{font-size:26px}.sub{font-size:15px;margin-bottom:22px}
+ .bar{grid-template-columns:90px 1fr 28px;font-size:12px}.ring svg{width:100px;height:100px}.ring b{margin-top:-66px;margin-bottom:38px;font-size:20px}
+ .quote{font-size:15px;padding:16px}.cta{padding:40px 18px}.tl{padding-left:16px}.tl div:before{left:-26px}
+ .fsec{padding:18px}.aform{margin:20px auto;padding:0 14px}.authside{padding:28px 22px}.authform{padding:28px 20px}
+ .ws{padding:16px}.wsgrid{grid-template-columns:1fr}.dash section{padding-top:28px}
+ .wa{height:54px;padding:0 14px;right:12px;bottom:12px}.wa:after{display:none}#totop{right:16px;bottom:78px}
+ .admwrap{grid-template-columns:1fr}aside{flex-direction:row;flex-wrap:wrap;padding:12px}aside img{width:90px;margin:0 8px 0 0}aside p{display:none}aside button{padding:8px 12px;font-size:14px}.admmain{padding:16px}
+}
+
 /* ===== STUDENT ID ===== */
 .idtag{display:inline-block;background:#e9f2fd;border:2px solid var(--blue);border-radius:30px;padding:4px 18px;margin:0 0 14px;color:var(--navy);font-weight:600}.idtag b{color:var(--blue);letter-spacing:1px}
