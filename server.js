@@ -189,8 +189,13 @@ app.post("/api/google", wrap(async (req,res) => {
 app.use(express.static(path.join(ROOT, "dist")));
 app.get("*", (_req,res) => res.sendFile(path.join(ROOT, "dist/index.html")));
 
-await mongoose.connect(MONGO_URI);
-if (!(await Program.countDocuments())) await Program.insertMany(["course","internship"].flatMap(kind => seed.map(t => ({kind,name:t.name,about:t.about,outcome:t.outcome,skills:t.skills}))));
-if (ADMIN_EMAIL && ADMIN_PASSWORD?.length >= 8 && !(await User.findOne({email:ADMIN_EMAIL.toLowerCase()})))
-  await User.create({name:"Admin",email:ADMIN_EMAIL.toLowerCase(),role:"admin",password:await bcrypt.hash(ADMIN_PASSWORD,10)});
-app.listen(PORT, () => console.log("API: http://localhost:"+PORT));
+// Start-up wrapped in an async function: Hostinger loads this file with require(),
+// which cannot handle top-level await in an ES module.
+async function start() {
+  await mongoose.connect(MONGO_URI);
+  if (!(await Program.countDocuments())) await Program.insertMany(["course","internship"].flatMap(kind => seed.map(t => ({kind,name:t.name,about:t.about,outcome:t.outcome,skills:t.skills}))));
+  if (ADMIN_EMAIL && ADMIN_PASSWORD?.length >= 8 && !(await User.findOne({email:ADMIN_EMAIL.toLowerCase()})))
+    await User.create({name:"Admin",email:ADMIN_EMAIL.toLowerCase(),role:"admin",password:await bcrypt.hash(ADMIN_PASSWORD,10)});
+  app.listen(PORT, () => console.log("API: http://localhost:"+PORT));
+}
+start().catch(err => { console.error(err); process.exit(1); });
