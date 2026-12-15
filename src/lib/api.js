@@ -35,3 +35,5 @@ export const readFile = file => new Promise((resolve, reject) => {
 });
 
 export const todayPk = () => new Date().toLocaleDateString("en-CA", { timeZone:"Asia/Karachi" });
+
+export const fmtId = n => (n ? "DEV-" + n : "");

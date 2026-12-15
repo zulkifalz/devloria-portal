@@ -1,6 +1,6 @@
 // Admin: fee, attendance, marks and projects of one application
 import React, { useEffect, useState } from "react";
-import { api, phoneWa } from "../lib/api";
+import { api, phoneWa, fmtId } from "../lib/api";
 import { WorkReview } from "./WorkReview";
 
 export function Manage({ r, reload }) {
@@ -10,7 +10,7 @@ export function Manage({ r, reload }) {
   const pres = r.attendance.filter(a=>a.present).length;
   return <tr><td colSpan="8"><div className="panel manage"><p>{err}</p>
     <h4>Applicant details</h4><div className="dgrid">{photo && <img src={photo} alt="Applicant"/>}
-      {[["Name",r.user?.name],["Email",r.user?.email],["Phone",r.phone],["Father's name",r.fatherName],["Date of birth",r.dob],["City",r.city],["Address",r.address],["Qualification",r.qualification],["University or college",r.university],["Field of study",r.field],["Semester",r.semester],["Availability",r.availability],["Mode",r.mode==="Online"?"Remote":"Onsite"]].map(([k,v]) => <div key={k}><b>{k}</b>{v||"-"}</div>)}</div>
+      {[["Student ID",fmtId(r.user?.studentNo)],["Name",r.user?.name],["Email",r.user?.email],["Phone",r.phone],["Father's name",r.fatherName],["Date of birth",r.dob],["City",r.city],["Address",r.address],["Qualification",r.qualification],["University or college",r.university],["Field of study",r.field],["Semester",r.semester],["Availability",r.availability],["Mode",r.mode==="Online"?"Remote":"Onsite"]].map(([k,v]) => <div key={k}><b>{k}</b>{v||"-"}</div>)}</div>
     <p><a className="btn" target="_blank" rel="noreferrer" href={`https://wa.me/${phoneWa(r.phone)}?text=${encodeURIComponent("Assalam o Alaikum " + (r.user?.name||"") + ", this is Devloria Tech regarding your application for " + r.track + ".")}`}>Message on WhatsApp</a></p>
     <p><b>Fee:</b> {r.feePaid?"Paid":"Unpaid"} <button className="link" onClick={()=>api(`applications/${r._id}/fee`,{feePaid:!r.feePaid},"PATCH").then(reload)}>Mark {r.feePaid?"unpaid":"paid"}</button></p>
     <h4>Attendance ({pres}/{r.attendance.length})</h4><p>{r.attendance.map(a=>a.date+(a.present?" P":" A")).join(", ")||"No records"}</p>

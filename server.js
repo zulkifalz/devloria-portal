@@ -9,20 +9,28 @@ import crypto from "crypto";
 import { welcome, received, decided, notifyAdmin, send, esc, resetEmail } from "./mail.js";
 import { tracks as seed } from "./src/data.js";
 const { MONGO_URI, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, GOOGLE_CLIENT_ID, APP_URL = "http://localhost:5173", PORT = 5000 } = process.env;
+const { MONGO_URI, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, GOOGLE_CLIENT_ID, APP_URL = "https://portal.devloria.com", PORT = 5000 } = process.env;
 if (!MONGO_URI || !JWT_SECRET) throw new Error("MONGO_URI and JWT_SECRET must be set in .env");
 
-const User = mongoose.model("User", new mongoose.Schema({ name:String, email:{type:String,unique:true}, password:String, phone:String, googleId:String, resetHash:String, resetExp:Date, resetAt:Date, role:{type:String,default:"student"} }));
+const User = mongoose.model("User", new mongoose.Schema({ name:String, email:{type:String,unique:true}, password:String, phone:String, studentNo:{type:Number,unique:true,sparse:true}, googleId:String, resetHash:String, resetExp:Date, resetAt:Date, role:{type:String,default:"student"} }));
 const App = mongoose.model("Application", new mongoose.Schema({
   user:{type:mongoose.Schema.Types.ObjectId,ref:"User"}, type:String, track:String, phone:String,
   university:String, city:String, mode:String, status:{type:String,default:"pending"}, feePaid:{type:Boolean,default:false}, fatherName:String, dob:String, address:String, qualification:String, field:String, semester:String, availability:String, photo:String, attendance:[{date:String,present:Boolean}], marks:[{title:String,score:Number,total:Number}], projects:[{title:String,link:String,note:String}], tasks:[{title:String,description:String,due:String,batch:String,fileName:String,fileUrl:String,at:{type:Date,default:Date.now}}], works:[{score:Number,total:Number,kind:String,week:Number,taskId:String,title:String,note:String,link:String,fileName:String,fileUrl:String,date:String,feedback:String,at:{type:Date,default:Date.now}}] },{timestamps:true}));
 
+const Counter = mongoose.model("Counter", new mongoose.Schema({ _id:String, seq:Number }));
+const ID_START = Number(process.env.STUDENT_ID_START ?? 3200);
+async function nextStudentNo() {
+  try { await Counter.updateOne({ _id:"student" }, { $setOnInsert:{ seq:ID_START } }, { upsert:true }); } catch (e) { if (e.code !== 11000) throw e; }
+  return (await Counter.findOneAndUpdate({ _id:"student" }, { $inc:{ seq:1 } }, { new:true })).seq;
+}
+async function ensureNo(u) { if (u.role === "student" && !u.studentNo) { u.studentNo = await nextStudentNo(); await u.save(); } return u; }
 const ROOT = import.meta.dirname, UPLOADS = process.env.UPLOAD_DIR || path.join(ROOT, "uploads");
 const app = express();
 app.use(express.json({ limit:"8mb" }));
 const wrap = fn => (req,res) => fn(req,res).catch(e => { console.error(e); res.status(e.status || 500).json({error: e.status ? e.message : "Something went wrong. Please try again."}); });
 const auth = (req,res,next) => { try { req.user = jwt.verify((req.headers.authorization||"").slice(7), JWT_SECRET); next(); } catch { res.status(401).json({error:"Please log in first"}); } };
 const admin = (req,res,next) => req.user.role === "admin" ? next() : res.status(403).json({error:"Administrators only"});
-const session = u => ({ name:u.name, role:u.role, token:jwt.sign({id:u.id,role:u.role}, JWT_SECRET, {expiresIn:"7d"}) });
+const session = u => ({ name:u.name, role:u.role, studentNo:u.studentNo, token:jwt.sign({id:u.id,role:u.role}, JWT_SECRET, {expiresIn:"7d"}) });
 
 app.post("/api/signup", wrap(async (req,res) => {
   const b = req.body, name = String(b.name||"").trim(), email = String(b.email||"").trim().toLowerCase(), phone = String(b.phone||"").replace(/[^\d+]/g,""), pass = String(b.password||"");
@@ -35,12 +43,12 @@ app.post("/api/signup", wrap(async (req,res) => {
   if (pass !== String(b.confirm||"")) return bad("Passwords do not match");
   if (await User.findOne({email})) return bad("This email address is already registered");
   const u = await User.create({name,email,phone,password:await bcrypt.hash(pass,10)});
-  welcome(u); res.json(session(u));
+  await ensureNo(u); welcome(u); res.json(session(u));
 }));
 app.post("/api/login", wrap(async (req,res) => {
   const u = await User.findOne({email:String(req.body.email||"").trim().toLowerCase()});
   if (!u || !(await bcrypt.compare(String(req.body.password||""), u.password))) return res.status(400).json({error:"Incorrect email or password"});
-  res.json(session(u));
+  await ensureNo(u); res.json(session(u));
 }));
 const FIELDS = ["type","track","fatherName","dob","city","address","phone","qualification","university","field","semester","availability","mode"];
 app.post("/api/applications", auth, wrap(async (req,res) => {
@@ -58,12 +66,12 @@ app.post("/api/applications", auth, wrap(async (req,res) => {
 }));
 app.get("/api/applications", auth, wrap(async (req,res) => {
   const q = req.user.role === "admin" ? {} : {user:req.user.id};
-  res.json(await App.find(q).select("-photo").populate("user","name email phone").sort("-createdAt"));
+  res.json(await App.find(q).select("-photo").populate("user","name email phone studentNo").sort("-createdAt"));
 }));
 app.patch("/api/applications/:id", auth, admin, wrap(async (req,res) => {
   const status = String(req.body.status);
   if (!["pending","approved","rejected","completed"].includes(status)) return res.status(400).json({error:"Invalid status"});
-  const a = await App.findByIdAndUpdate(req.params.id,{status},{new:true}).select("-photo").populate("user","name email");
+  const a = await App.findByIdAndUpdate(req.params.id,{status},{new:true}).select("-photo").populate("user","name email studentNo");
   if (a) decided(a.user,a);
   res.json({ok:true});
 }));
@@ -71,6 +79,10 @@ app.get("/api/applications/:id/photo", auth, wrap(async (req,res) => {
   const a = await App.findById(req.params.id).select("photo user");
   if (!a || (req.user.role !== "admin" && String(a.user) !== req.user.id)) return res.status(404).json({error:"Not found"});
   res.json({photo:a.photo||""});
+}));
+app.get("/api/me", auth, wrap(async (req,res) => {
+  const u = await User.findById(req.user.id); if (!u) throw bad("Account not found");
+  await ensureNo(u); res.json({ name:u.name, email:u.email, phone:u.phone, role:u.role, studentNo:u.studentNo });
 }));
 app.get("/api/stats", wrap(async (_req,res) => {
   const group = f => App.aggregate([{$group:{_id:"$"+f,n:{$sum:1}}},{$sort:{n:-1}},{$limit:8}]);
@@ -156,8 +168,8 @@ app.post("/api/tasks", auth, admin, wrap(async (req,res) => {
   res.json({count:apps.length});
 }));
 app.get("/api/works", auth, admin, wrap(async (_req,res) => {
-  const apps = await App.find({"works.0":{$exists:true}}).select("-photo").populate("user","name email");
-  const out = apps.flatMap(a => a.works.map(w => ({ _id:w._id, appId:a._id, student:a.user?.name, email:a.user?.email, type:a.type, track:a.track, kind:w.kind, week:w.week, title:w.title, note:w.note, link:w.link, fileName:w.fileName, fileUrl:w.fileUrl, date:w.date, at:w.at, feedback:w.feedback, score:w.score, total:w.total, taskTitle:a.tasks.find(t => String(t._id) === w.taskId)?.title })));
+  const apps = await App.find({"works.0":{$exists:true}}).select("-photo").populate("user","name email studentNo");
+  const out = apps.flatMap(a => a.works.map(w => ({ _id:w._id, appId:a._id, student:a.user?.name, studentNo:a.user?.studentNo, email:a.user?.email, type:a.type, track:a.track, kind:w.kind, week:w.week, title:w.title, note:w.note, link:w.link, fileName:w.fileName, fileUrl:w.fileUrl, date:w.date, at:w.at, feedback:w.feedback, score:w.score, total:w.total, taskTitle:a.tasks.find(t => String(t._id) === w.taskId)?.title })));
   res.json(out.sort((x,y) => new Date(y.at) - new Date(x.at)));
 }));
 const sha = t => crypto.createHash("sha256").update(String(t)).digest("hex");
@@ -184,7 +196,6 @@ app.post("/api/google", wrap(async (req,res) => {
   if (!r.ok || g.aud !== GOOGLE_CLIENT_ID || g.email_verified !== "true" || !g.email) throw bad("Google sign-in failed. Please try again.");
   const email = g.email.toLowerCase(); let u = await User.findOne({ email });
   if (!u) { u = await User.create({ name:g.name || email.split("@")[0], email, googleId:g.sub, password:await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10) }); welcome(u); }
-  res.json(session(u));
 }));
 app.use(express.static(path.join(ROOT, "dist")));
 app.get("*", (_req,res) => res.sendFile(path.join(ROOT, "dist/index.html")));

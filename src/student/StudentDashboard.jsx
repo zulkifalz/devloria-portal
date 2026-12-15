@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { tracks } from "../data";
-import { api, user, pct, useSubmit } from "../lib/api";
+import { api, user, pct, useSubmit, fmtId } from "../lib/api";
 import { Bars, Kpi } from "../components/Common";
 import { Work } from "./Work";
 
@@ -27,11 +27,12 @@ function Workspace({ r, reload }) {
     {r.status === "completed" && <div className="panel review" style={{marginTop:18}}><p>Congratulations on completing your program! Share your experience with future students. <Link to="/#reviews">Write a review</Link></p></div>}</div>;
 }
 export function StudentDashboard() {
-  const [rows,set] = useState([]), [err,setErr] = useState("");
+  const [rows,set] = useState([]), [err,setErr] = useState(""), [me,setMe] = useState(null);
+  useEffect(() => { api("me").then(d => { setMe(d); localStorage.setItem("user", JSON.stringify({ ...user(), studentNo:d.studentNo })); }).catch(()=>{}); }, []);
   const load = () => api("applications").then(set).catch(e=>setErr(e.message));
   useEffect(() => { load(); }, []);
   const n = s => rows.filter(r=>r.status===s).length, pending = rows.filter(r => r.status === "approved").flatMap(r => r.tasks.filter(x => !r.works.some(w => w.taskId === x._id)).map(x => ({ ...x, track:r.track })));
-  return <div className="wrap dash"><section><h2>Welcome, {user().name}</h2><p className="sub">Your applications and learning progress in one place.</p><p>{err}</p>
+  return <div className="wrap dash"><section><h2>Welcome, {user().name}</h2>{me?.studentNo && <p className="idtag">Student ID <b>{fmtId(me.studentNo)}</b></p>}<p className="sub">Your applications and learning progress in one place.</p><p>{err}</p>
     <div className="stats"><Kpi label="Applications" n={rows.length}/><Kpi label="Under review" n={n("pending")}/><Kpi label="Approved" n={n("approved")}/><Kpi label="Completed" n={n("completed")}/></div>
     {pending.length > 0 && <div className="banner"><b>You have {pending.length} pending task{pending.length > 1 ? "s" : ""}</b><ul>{pending.map(x => <li key={x._id}>{x.title} ({x.track}){x.due && ", due " + x.due}</li>)}</ul><p>Open your program below, then the "Projects and tasks" tab to read the instructions and submit.</p></div>}
     <div className="chooser"><Link to="/apply?type=course"><h3>Apply for a course</h3><p>Structured 2-month training with a certificate.</p></Link><Link to="/apply?type=internship"><h3>Apply for an internship</h3><p>Real project work with an offer letter and completion letter.</p></Link></div>

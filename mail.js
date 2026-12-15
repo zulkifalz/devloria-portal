@@ -12,12 +12,13 @@ export async function notifyAdmin(subject, lines) {
   await send(ADMIN_NOTIFY_EMAIL, subject, subject, lines.map(l => `<p>${esc(l)}</p>`).join(""));
   if (CALLMEBOT_KEY) { try { await fetch(`https://api.callmebot.com/whatsapp.php?phone=923341118218&apikey=${encodeURIComponent(CALLMEBOT_KEY)}&text=${encodeURIComponent(subject + ". " + lines[0])}`); } catch (e) { console.error("WhatsApp notice failed:", e.message); } }
 }
-export const welcome = u => send(u.email, "Welcome to Devloria", "Your account has been created", `<p>Dear ${esc(u.name)},</p><p>Thank you for registering at the Devloria Portal. Your account is ready. You can now log in and apply for any of our courses or internships.</p>`);
-export const received = (u, a) => send(u.email, "Application received", "We have received your application", `<p>Dear ${esc(u.name)},</p><p>Your application for <b>${esc(a.track)}</b> (${esc(a.type)}) has been received. Our team will review it and you will be notified by email once a decision is made.</p>`);
+const sid = u => u.studentNo ? `<p>Your Student ID: <b>DEV-${u.studentNo}</b>. Please keep it for future reference.</p>` : "";
+export const welcome = u => send(u.email, "Welcome to Devloria", "Your account has been created", `<p>Dear ${esc(u.name)},</p>${sid(u)}<p>Thank you for registering at the Devloria Portal. Your account is ready. You can now log in and apply for any of our courses or internships.</p>`);
+export const received = (u, a) => send(u.email, "Application received", "We have received your application", `<p>Dear ${esc(u.name)},</p>${sid(u)}<p>Your application for <b>${esc(a.track)}</b> (${esc(a.type)}) has been received. Our team will review it and you will be notified by email once a decision is made.</p>`);
 export const decided = (u, a) => {
   const m = { approved:["Application approved", "Congratulations! Your application for <b>" + esc(a.track) + "</b> has been <b>approved</b>. Log in to your dashboard to see your program details and submit your work."],
     rejected:["Application update", "Thank you for applying for <b>" + esc(a.track) + "</b>. Unfortunately we are unable to offer you a place this time. You are welcome to apply again."],
     completed:["Program completed", "Congratulations on completing <b>" + esc(a.track) + "</b>. Your dashboard now shows your final record."] }[a.status];
-  return m ? send(u.email, m[0], m[0], `<p>Dear ${esc(u.name)},</p><p>${m[1]}</p>`) : null;
+  return m ? send(u.email, m[0], m[0], `<p>Dear ${esc(u.name)},</p><p>${m[1]}</p>${sid(u)}`) : null;
 };
 export const resetEmail = (u, link) => { if (!tx) console.log("[DEV] Email is not configured. Password reset link for " + u.email + ":\n" + link); return send(u.email, "Reset your Devloria password", "Password reset request", `<p>Dear ${esc(u.name)},</p><p>We received a request to reset your password. Click the button below to choose a new one. This link is valid for one hour.</p><p><a href="${link}" style="background:#2479de;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold">Reset password</a></p><p>If you did not request this, you can safely ignore this email.</p>`); };
