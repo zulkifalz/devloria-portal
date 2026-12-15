@@ -20,3 +20,4 @@ export const decided = (u, a) => {
     completed:["Program completed", "Congratulations on completing <b>" + esc(a.track) + "</b>. Your dashboard now shows your final record."] }[a.status];
   return m ? send(u.email, m[0], m[0], `<p>Dear ${esc(u.name)},</p><p>${m[1]}</p>`) : null;
 };
+export const resetEmail = (u, link) => { if (!tx) console.log("[DEV] Email is not configured. Password reset link for " + u.email + ":\n" + link); return send(u.email, "Reset your Devloria password", "Password reset request", `<p>Dear ${esc(u.name)},</p><p>We received a request to reset your password. Click the button below to choose a new one. This link is valid for one hour.</p><p><a href="${link}" style="background:#2479de;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:bold">Reset password</a></p><p>If you did not request this, you can safely ignore this email.</p>`); };

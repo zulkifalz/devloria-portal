@@ -20,10 +20,10 @@ export function Auth() {
       <Field label="Password"><input name="password" type="password" required minLength="8" autoComplete={signup ? "new-password" : "current-password"} placeholder="At least 8 characters"/></Field>
       {signup && <Field label="Confirm password"><input name="confirm" type="password" required minLength="8" autoComplete="new-password"/></Field>}
       {signup && <><input name="website" tabIndex="-1" autoComplete="off" className="hp" aria-hidden="true"/><label className="human"><input type="checkbox" name="human" required/> I am not a robot</label></>}
-      <button className="btn">{signup ? "Create account" : "Log in"}</button><p role="status">{msg}</p>
+      {!signup && <p style={{textAlign:"right",margin:0}}><Link to="/forgot-password">Forgot password?</Link></p>}
       <button type="button" className="link" onClick={() => set(!signup)}>{signup ? "Already have an account? Log in" : "New here? Create an account"}</button></form></div>;
 }
 export function AdminLogin() {
   const [msg,submit] = useSubmit(async d => { const u = await api("login", d); if (u.role !== "admin") throw new Error("This login is for administrators only"); localStorage.setItem("user", JSON.stringify(u)); window.location.href = "/admin"; return ""; });
-  return <form className="panel authform" style={{maxWidth:440,margin:"60px auto"}} onSubmit={submit}><img src="/logo.png" alt="Devloria" style={{width:170,margin:"auto"}}/><h2>Admin login</h2><Field label="Email address"><input name="email" type="email" required/></Field><Field label="Password"><input name="password" type="password" required/></Field><button className="btn">Log in</button><p role="status">{msg}</p></form>;
+  return <form className="panel authform" style={{maxWidth:440,margin:"60px auto"}} onSubmit={submit}><img src="/logo.png" alt="Devloria" style={{width:170,margin:"auto"}}/><h2>Admin login</h2><Field label="Email address"><input name="email" type="email" required/></Field><Field label="Password"><input name="password" type="password" required/></Field><p style={{textAlign:"right",margin:0}}><Link to="/forgot-password">Forgot password?</Link></p><button className="btn">Log in</button><p role="status">{msg}</p></form>;
 }

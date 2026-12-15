@@ -8,6 +8,7 @@ import Home from "./pages/Home";
 import { List, Detail } from "./pages/Courses";
 import { Auth, AdminLogin } from "./pages/Auth";
 import { Apply } from "./pages/Apply";
+import { Forgot, Reset } from "./pages/Reset";
 import { StudentDashboard } from "./student/StudentDashboard";
 import { AdminDashboard } from "./admin/AdminDashboard";
 

@@ -6,12 +6,12 @@ import jwt from "jsonwebtoken";
 import path from "path";
 import fs from "fs/promises";
 import crypto from "crypto";
-import { welcome, received, decided, notifyAdmin, send, esc } from "./mail.js";
+import { welcome, received, decided, notifyAdmin, send, esc, resetEmail } from "./mail.js";
 import { tracks as seed } from "./src/data.js";
-const { MONGO_URI, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, PORT = 5000 } = process.env;
+const { MONGO_URI, JWT_SECRET, ADMIN_EMAIL, ADMIN_PASSWORD, GOOGLE_CLIENT_ID, APP_URL = "http://localhost:5173", PORT = 5000 } = process.env;
 if (!MONGO_URI || !JWT_SECRET) throw new Error("MONGO_URI and JWT_SECRET must be set in .env");
 
-const User = mongoose.model("User", new mongoose.Schema({ name:String, email:{type:String,unique:true}, password:String, phone:String, role:{type:String,default:"student"} }));
+const User = mongoose.model("User", new mongoose.Schema({ name:String, email:{type:String,unique:true}, password:String, phone:String, googleId:String, resetHash:String, resetExp:Date, resetAt:Date, role:{type:String,default:"student"} }));
 const App = mongoose.model("Application", new mongoose.Schema({
   user:{type:mongoose.Schema.Types.ObjectId,ref:"User"}, type:String, track:String, phone:String,
   university:String, city:String, mode:String, status:{type:String,default:"pending"}, feePaid:{type:Boolean,default:false}, fatherName:String, dob:String, address:String, qualification:String, field:String, semester:String, availability:String, photo:String, attendance:[{date:String,present:Boolean}], marks:[{title:String,score:Number,total:Number}], projects:[{title:String,link:String,note:String}], tasks:[{title:String,description:String,due:String,batch:String,fileName:String,fileUrl:String,at:{type:Date,default:Date.now}}], works:[{score:Number,total:Number,kind:String,week:Number,taskId:String,title:String,note:String,link:String,fileName:String,fileUrl:String,date:String,feedback:String,at:{type:Date,default:Date.now}}] },{timestamps:true}));
@@ -158,6 +158,24 @@ app.get("/api/works", auth, admin, wrap(async (_req,res) => {
   const apps = await App.find({"works.0":{$exists:true}}).select("-photo").populate("user","name email");
   const out = apps.flatMap(a => a.works.map(w => ({ _id:w._id, appId:a._id, student:a.user?.name, email:a.user?.email, type:a.type, track:a.track, kind:w.kind, week:w.week, title:w.title, note:w.note, link:w.link, fileName:w.fileName, fileUrl:w.fileUrl, date:w.date, at:w.at, feedback:w.feedback, score:w.score, total:w.total, taskTitle:a.tasks.find(t => String(t._id) === w.taskId)?.title })));
   res.json(out.sort((x,y) => new Date(y.at) - new Date(x.at)));
+}));
+const sha = t => crypto.createHash("sha256").update(String(t)).digest("hex");
+app.post("/api/forgot", wrap(async (req,res) => {
+  const email = String(req.body.email||"").trim().toLowerCase(), u = await User.findOne({ email });
+  if (u && (!u.resetAt || Date.now() - u.resetAt > 60000)) {
+    const token = crypto.randomBytes(32).toString("hex");
+    u.resetHash = sha(token); u.resetExp = new Date(Date.now() + 3600000); u.resetAt = new Date(); await u.save();
+    resetEmail(u, `${APP_URL}/reset-password?token=${token}&email=${encodeURIComponent(email)}`);
+  }
+  res.json({ ok:true });
+}));
+app.post("/api/reset", wrap(async (req,res) => {
+  const email = String(req.body.email||"").trim().toLowerCase(), pass = String(req.body.password||"");
+  if (pass.length < 8) throw bad("Password must be at least 8 characters");
+  const u = await User.findOne({ email, resetHash:sha(req.body.token), resetExp:{ $gt:new Date() } });
+  if (!u) throw bad("This reset link is invalid or has expired. Please request a new one.");
+  u.password = await bcrypt.hash(pass, 10); u.resetHash = undefined; u.resetExp = undefined; await u.save();
+  res.json({ ok:true });
 }));
 app.use(express.static("dist"));
 app.get("*", (_req,res) => res.sendFile(path.resolve("dist/index.html")));
