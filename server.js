@@ -16,6 +16,7 @@ const App = mongoose.model("Application", new mongoose.Schema({
   user:{type:mongoose.Schema.Types.ObjectId,ref:"User"}, type:String, track:String, phone:String,
   university:String, city:String, mode:String, status:{type:String,default:"pending"}, feePaid:{type:Boolean,default:false}, fatherName:String, dob:String, address:String, qualification:String, field:String, semester:String, availability:String, photo:String, attendance:[{date:String,present:Boolean}], marks:[{title:String,score:Number,total:Number}], projects:[{title:String,link:String,note:String}], tasks:[{title:String,description:String,due:String,batch:String,fileName:String,fileUrl:String,at:{type:Date,default:Date.now}}], works:[{score:Number,total:Number,kind:String,week:Number,taskId:String,title:String,note:String,link:String,fileName:String,fileUrl:String,date:String,feedback:String,at:{type:Date,default:Date.now}}] },{timestamps:true}));
 
+const ROOT = import.meta.dirname, UPLOADS = process.env.UPLOAD_DIR || path.join(ROOT, "uploads");
 const app = express();
 app.use(express.json({ limit:"8mb" }));
 const wrap = fn => (req,res) => fn(req,res).catch(e => { console.error(e); res.status(e.status || 500).json({error: e.status ? e.message : "Something went wrong. Please try again."}); });
@@ -110,13 +111,13 @@ async function saveFile(f) {
   if (!m || !EXT.includes(ext)) throw bad("Allowed files: PDF, Word, PowerPoint, Excel, ZIP, TXT, CSV and images");
   const buf = Buffer.from(m[1], "base64");
   if (buf.length > 5*1024*1024) throw bad("Files must be 5 MB or smaller");
-  await fs.mkdir("uploads", { recursive:true });
+  await fs.mkdir(UPLOADS, { recursive:true });
   const name = crypto.randomBytes(12).toString("hex") + "." + ext;
-  await fs.writeFile("uploads/" + name, buf);
+  await fs.writeFile(path.join(UPLOADS, name), buf);
   return { fileName:String(f.name).slice(0,100), fileUrl:"/files/" + name };
 }
 const mine = req => App.findOne({ _id:req.params.id, user:req.user.id, status:{$in:["approved","completed"]} });
-app.use("/files", express.static("uploads", { setHeaders:r => { r.setHeader("Content-Disposition","attachment"); r.setHeader("X-Content-Type-Options","nosniff"); } }));
+app.use("/files", express.static(UPLOADS, { setHeaders:r => { r.setHeader("Content-Disposition","attachment"); r.setHeader("X-Content-Type-Options","nosniff"); } }));
 app.post("/api/applications/:id/attendance/today", auth, wrap(async (req,res) => {
   const a = await mine(req); if (!a) throw bad("Attendance can be marked after your application is approved");
   const d = today(); if (a.attendance.some(x => x.date === d)) throw bad("Today's attendance is already marked");
@@ -185,8 +186,8 @@ app.post("/api/google", wrap(async (req,res) => {
   if (!u) { u = await User.create({ name:g.name || email.split("@")[0], email, googleId:g.sub, password:await bcrypt.hash(crypto.randomBytes(24).toString("hex"), 10) }); welcome(u); }
   res.json(session(u));
 }));
-app.use(express.static("dist"));
-app.get("*", (_req,res) => res.sendFile(path.resolve("dist/index.html")));
+app.use(express.static(path.join(ROOT, "dist")));
+app.get("*", (_req,res) => res.sendFile(path.join(ROOT, "dist/index.html")));
 
 await mongoose.connect(MONGO_URI);
 if (!(await Program.countDocuments())) await Program.insertMany(["course","internship"].flatMap(kind => seed.map(t => ({kind,name:t.name,about:t.about,outcome:t.outcome,skills:t.skills}))));
