@@ -44,7 +44,9 @@ function Shell() {
 }
 
 export default function App() {
-  const [ok,setOk] = useState(false);
-  useEffect(() => { loadPrograms().catch(()=>{}).finally(()=>setOk(true)); }, []);
-  return ok ? <BrowserRouter><Shell/></BrowserRouter> : <p style={{padding:40}}>Loading...</p>;
+  const [ok, setOk] = useState(false);
+  useEffect(() => {
+    loadPrograms().catch(() => {}).finally(() => setOk(true));
+  }, []);
+  return ok ? <BrowserRouter><Shell /></BrowserRouter> : <div className="skel"><i /><i /><i /><i /><i /><i /></div>;
 }
