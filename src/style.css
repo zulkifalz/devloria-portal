@@ -155,3 +155,13 @@ nav .logo{mix-blend-mode:multiply}
 
 /* ===== GOOGLE AND DIVIDER ===== */
 .or{display:flex;align-items:center;gap:12px;color:#51627c;font-size:13px}.or:before,.or:after{content:"";flex:1;height:1px;background:var(--line)}.gbtn{display:flex;justify-content:center;min-height:44px}
+
+/* ===== FOOTER ===== */
+footer.ft{display:block;padding:56px 6% 0;border-top:4px solid var(--blue)}
+.ftgrid{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:40px;max-width:1180px;margin:auto}
+.ftgrid h4{color:#fff;font-size:17px;margin-bottom:14px;padding-bottom:8px;border-bottom:2px solid var(--blue);display:inline-block}
+.ftgrid a,.ftgrid span{display:block;color:#c9d9ee;margin-bottom:10px;transition:.2s}.ftgrid a:hover{color:#fff;transform:translateX(4px)}
+.ftlogo{width:150px;background:#fff;border-radius:12px;padding:8px;margin-bottom:16px}.ftgrid p{color:#9fb3cf;font-size:14px;max-width:340px}
+.social{display:flex;gap:10px;margin-top:18px}.social a{display:grid;place-items:center;width:42px;height:42px;margin:0;border-radius:10px;background:#ffffff14;color:#fff;transition:.25s}.social a:hover{background:var(--blue);transform:translateY(-4px)}.social svg{width:20px;height:20px}
+.ftbar{text-align:center;color:#9fb3cf;font-size:13px;border-top:1px solid #ffffff22;margin-top:36px;padding:18px 0}
+@media(max-width:800px){.ftgrid{grid-template-columns:1fr}}
